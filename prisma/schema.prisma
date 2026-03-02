@@ -1,0 +1,177 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+model User {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  password  String
+  name      String?
+  role      String   @default("admin")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Department {
+  id          String   @id @default(cuid())
+  name        String   @unique
+  description String?
+  color       String   @default("#6366F1")
+  order       Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  annualPlans MonthlyOKR[]
+  checkIns    DailyCheckIn[]
+}
+
+model ThreeYearPlan {
+  id        String   @id @default(cuid())
+  name      String
+  startYear Int
+  vision    String?
+  mission   String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  northStarMetrics NorthStarMetric[]
+  strategicPillars StrategicPillar[]
+  annualObjectives AnnualObjective[]
+}
+
+model NorthStarMetric {
+  id           String        @id @default(cuid())
+  planId       String
+  plan         ThreeYearPlan @relation(fields: [planId], references: [id], onDelete: Cascade)
+  name         String
+  description  String?
+  target       Float?
+  currentValue Float?
+  unit         String?
+  year1Target  Float?
+  year2Target  Float?
+  year3Target  Float?
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+}
+
+model StrategicPillar {
+  id          String        @id @default(cuid())
+  planId      String
+  plan        ThreeYearPlan @relation(fields: [planId], references: [id], onDelete: Cascade)
+  name        String
+  description String?
+  color       String        @default("#6366F1")
+  order       Int           @default(0)
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  initiatives Initiative[]
+}
+
+model Initiative {
+  id          String          @id @default(cuid())
+  pillarId    String
+  pillar      StrategicPillar @relation(fields: [pillarId], references: [id], onDelete: Cascade)
+  name        String
+  description String?
+  priority    String          @default("medium")
+  status      String          @default("not_started")
+  departments String?
+  startYear   Int?
+  endYear     Int?
+  createdAt   DateTime        @default(now())
+  updatedAt   DateTime        @updatedAt
+
+  annualObjectives AnnualObjective[]
+  monthlyOKRs      MonthlyOKR[]
+}
+
+model AnnualObjective {
+  id           String        @id @default(cuid())
+  planId       String
+  plan         ThreeYearPlan @relation(fields: [planId], references: [id], onDelete: Cascade)
+  initiativeId String?
+  initiative   Initiative?   @relation(fields: [initiativeId], references: [id])
+  departmentId String?
+  year         Int
+  name         String
+  description  String?
+  target       Float?
+  currentValue Float?
+  unit         String?
+  status       String        @default("not_started")
+  priority     String        @default("medium")
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+
+  monthlyOKRs MonthlyOKR[]
+  kpiUpdates  KPIUpdate[]
+}
+
+model MonthlyOKR {
+  id                String           @id @default(cuid())
+  departmentId      String
+  department        Department       @relation(fields: [departmentId], references: [id])
+  initiativeId      String?
+  initiative        Initiative?      @relation(fields: [initiativeId], references: [id])
+  annualObjectiveId String?
+  annualObjective   AnnualObjective? @relation(fields: [annualObjectiveId], references: [id])
+  year              Int
+  month             Int
+  objective         String
+  description       String?
+  createdAt         DateTime         @default(now())
+  updatedAt         DateTime         @updatedAt
+
+  keyResults KeyResult[]
+  checkIns   DailyCheckIn[]
+}
+
+model KeyResult {
+  id           String     @id @default(cuid())
+  okrId        String
+  okr          MonthlyOKR @relation(fields: [okrId], references: [id], onDelete: Cascade)
+  name         String
+  target       Float
+  currentValue Float      @default(0)
+  unit         String?
+  status       String     @default("not_started")
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+
+  checkIns DailyCheckIn[]
+}
+
+model DailyCheckIn {
+  id           String      @id @default(cuid())
+  date         DateTime    @default(now())
+  departmentId String?
+  department   Department? @relation(fields: [departmentId], references: [id])
+  okrId        String?
+  okr          MonthlyOKR? @relation(fields: [okrId], references: [id])
+  keyResultId  String?
+  keyResult    KeyResult?  @relation(fields: [keyResultId], references: [id])
+  value        Float?
+  notes        String?
+  blockers     String?
+  wins         String?
+  mood         Int?
+  createdAt    DateTime    @default(now())
+}
+
+model KPIUpdate {
+  id                String          @id @default(cuid())
+  annualObjectiveId String
+  annualObjective   AnnualObjective @relation(fields: [annualObjectiveId], references: [id], onDelete: Cascade)
+  value             Float
+  date              DateTime        @default(now())
+  notes             String?
+  createdAt         DateTime        @default(now())
+}
